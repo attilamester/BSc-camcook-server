@@ -7,35 +7,34 @@ def draw_rect_around_contours(image, contours):
     for cnt in contours:
         x, y, w, h = cv2.boundingRect(cnt)
         res = cv2.rectangle(img, (x,y), (x+w,y+h), (0,255,0), 2) # green bounding box, 2 pixel width
-        cv2.imshow('Trials', res)
+    return res
 
+def show_img(image, title = 'Sample title'):
+    cv2.imshow(title, image)
+    cv2.waitKey(0)
 # ======================================================================
+#ret, thresh = cv2.threshold(im, 100, 255, 0)
+# read image in 3 color format
+img = cv2.imread('../assets/sample2.jpg', 1) # flag = 1 => "Return a 3-channel color image."
+show_img(img, 'Original image')
+
+# convert to grayscale
+img_gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+show_img(img_gray, 'Grayscale image')
+
+# blur with 3x3 kernel
+img_blured = cv2.blur(img_gray, (3,3));
+show_img(img_blured, 'Blured')
+
+# Canny edge detection with lower-upper threshold: 100-200
+edges = cv2.Canny(img_blured, 100, 200)
+show_img(edges, 'Canny edges')
+
+# find contours
+result, contours, hierarchy = cv2.findContours(edges, cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
+show_img(result, 'Contours')
+
+result = draw_rect_around_contours(img, contours)
+show_img(result, 'Final')
 
 
-img = cv2.imread('../assets/sample2.jpg', 0) # flag: 0 => return grayscale image
-# px = img[100, 100]
-# print(px)
-# print(img.shape)
-
-ret, thresh = cv2.threshold(img, 127, 255, 0)
-im2, contours, hierarchy = cv2.findContours(thresh, 1, 2)
-
-
-#cv2.drawContours(img, contours, -1, (255, 0, 0), 2)
-
-# for cnt in contours:
-#     x, y, w, h = cv2.boundingRect(cnt)
-#     res = cv2.rectangle(img, (x,y), (x+w,y+h), (0,255,0), 2) # green bounding box, 2 pixel width
-#     cv2.imshow('Trials', res)
-#     cv2.waitKey(0)
-
-
-im = cv2.imread('../assets/sample2.jpg', 1)
-#imgray = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY)
-ret, thresh = cv2.threshold(im, 127, 255, 1)
-im2, contours, hierarchy = cv2.findContours(thresh, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
-
-draw_rect_around_contours(img, contours)
-cv2.waitKey(0)
-
-    
