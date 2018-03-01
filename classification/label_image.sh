@@ -13,5 +13,5 @@ python3 tensorflow/tensorflow/examples/label_image/label_image.py \
   --input_mean=128 \
   --input_std=128 \
   --input_layer=input \
-  --output_layer=final_result
-  #--output_layer=MobilenetV1/Predictions/Reshape_1
+  --output_layer=MobilenetV1/Predictions/Reshape_1  
+  #--output_layer=final_result

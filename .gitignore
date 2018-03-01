@@ -7,6 +7,9 @@ upload/*
 # training images
 webscraping/data
 
+# test images
+classification/test_images
+
 # github repo
 classification/tensorflow
 !classification/tensorflow/tensorflow/examples/image_retraining/retrain.py
@@ -15,3 +18,6 @@ classification/tensorflow
 # tmp data during training
 classification/tmp
 classification/checkpoint
+*.data-00000-of-00001
+*.index
+*.meta
