@@ -1,3 +1,17 @@
+# python tmp files
 *.pyc
+
+# server upload folder
 upload/*
+
+# training images
 webscraping/data
+
+# github repo
+classification/tensorflow
+!classification/tensorflow/tensorflow/examples/image_retraining/retrain.py
+!classification/tensorflow/tensorflow/examples/label_image/label_image.py
+
+# tmp data during training
+classification/tmp
+classification/checkpoint
