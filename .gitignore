@@ -21,3 +21,7 @@ classification/checkpoint
 *.data-00000-of-00001
 *.index
 *.meta
+
+# tmp data during segmentation
+segmentation/tmp_object_proposals
+segmentation/tmp_object_proposals/*
