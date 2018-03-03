@@ -22,5 +22,29 @@ def dump_object(obj):
             print( "obj.%s = %s" % (attr, getattr(obj, attr)))
 
 
+def get_ingredients_from_photo(url):
+    """
+    Segmentation:   apply Canny on input photo, fill tmp folder with object proposals
+    Classification: evaluate each object proposal with finetuned graph
+    Return: list of ingredients aka. resut list of classification
+    """
+    # segmentation
+    import segmentation.segmentation as Segmentation
+    tmp_folder = Segmentation.extract_object_proposals(url)
+    object_proposals = os.listdir(tmp_folder)
+    object_proposals = list(map(
+        lambda file_name: os.path.join(tmp_folder, file_name), object_proposals
+    ))
+    
+    # classification
+    import classification.label_image as Classification
+    results = Classification.evaluate_images(object_proposals)
+
+    # results
+    results = list(set(results))
+    print("The following objects were detected:")
+    print(results)        
+
 if __name__ == '__main__':
-   app.run("localhost", debug = True)
+   #app.run("localhost", debug = True)
+   get_ingredients_from_photo('./assets/sample2.jpg')

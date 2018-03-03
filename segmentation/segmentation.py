@@ -1,8 +1,9 @@
 import cv2
 import numpy as np
 import os, shutil
+import config
 
-OBJECT_PROPOSALS_DIR = "./tmp_object_proposals"
+OBJECT_PROPOSALS_DIR = os.path.join(config.PROJECT_ROOT, "./segmentation/tmp_object_proposals")
 
 # ======================================================================
 # Notes:
@@ -10,9 +11,6 @@ OBJECT_PROPOSALS_DIR = "./tmp_object_proposals"
 # ret, thresh = cv2.threshold(im, 100, 255, 0)
 # Curve: is a continuous set of same intensity pixels on the image
 # Contour: is a numpy array of points, bounding some curve on the image -> is applied on binary images: black-white
-
-
-
 
 
 
@@ -80,7 +78,7 @@ def get_region_of_contour(image, contour):
     region_proposal = image[y : (y + h), x : (x + w)]
     return region_proposal
 
-def extract_object_proposals(region, base_name):
+def extract_object_proposals_from_region_proposals(region, base_name):
     """Processes main region with Canny + findContours, and saves object proposals in directory"""
     original = np.copy(region)
     edges = cv2.Canny(region, 100, 200)
@@ -136,8 +134,13 @@ def show_img(image, title = "Sample title", wait = True):
         cv2.waitKey(0)
 # ======================================================================
 
-def main(url):
-    """Return list of images: segmentation results / region proposals"""
+def extract_object_proposals(url):
+    """Return directory name with list of images: segmentation results / region proposals"""
+
+    # Create object proposals' folder - here will be saved the extracted images
+    if os.path.exists(OBJECT_PROPOSALS_DIR):
+        shutil.rmtree(OBJECT_PROPOSALS_DIR)
+    os.makedirs(OBJECT_PROPOSALS_DIR)
 
     img = cv2.imread(url, 1) # flag = 1 => "Return a 3-channel color image."
     #show_img(img, "Original image")
@@ -152,25 +155,21 @@ def main(url):
 
     # Canny edge detection with lower-upper threshold: 100-200
     edges = cv2.Canny(img_blured, 100, 200)
-    show_img(edges, "Canny edges")
+    #show_img(edges, "Canny edges")
 
     # find contours
     _ , contours, hierarchy = cv2.findContours(edges, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE) # first return value == same as input image
     main_regions, segmented_image = extract_main_regions(img, contours, hierarchy, True)
-    show_img(segmented_image, "Showing extracted main regions")
+    #show_img(segmented_image, "Showing extracted main regions")
     
     print("Main regions found: " + str(len(main_regions)))
     i = 1
     for region in main_regions:
-        extract_object_proposals(region, "proposal_" + str(i))
+        extract_object_proposals_from_region_proposals(region, "proposal_" + str(i))
         i += 1
 
+    return OBJECT_PROPOSALS_DIR
 if __name__ == "__main__":
     
-    # Create object proposals' folder - here will be saved the extracted images
-    if os.path.exists(OBJECT_PROPOSALS_DIR):
-        shutil.rmtree(OBJECT_PROPOSALS_DIR)
-    os.makedirs(OBJECT_PROPOSALS_DIR)
-
     # Extract object proposals
-    main("../assets/sample3.jpg")
+    extract_object_proposals("../assets/sample3.jpg")

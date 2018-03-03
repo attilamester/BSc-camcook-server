@@ -25,8 +25,10 @@ import tensorflow as tf
 # ==============================================================================
 # My Constants
 # ==============================================================================
-FROZEN_GRAPH_FILE = "./tmp/output_graph.pb"
-LABEL_FILE        = "./tmp/output_labels.txt"
+import os
+from server import config
+FROZEN_GRAPH_FILE = os.path.join(config.PROJECT_ROOT, "./classification/tmp/output_graph.pb")
+LABEL_FILE        = os.path.join(config.PROJECT_ROOT, "./classification/tmp/output_labels.txt")
 INPUT_HEIGHT      = 224
 INPUT_WIDTH       = 224
 INPUT_MEAN        = 0
@@ -112,6 +114,7 @@ def evaluate_images(image_url_list):
 
   # evaluate all images within one session call
   with tf.Session(graph=graph) as sess:
+    k=0
     for tensor in image_tensors:
       results = sess.run(output_operation.outputs[0], {
           input_operation.outputs[0]: tensor
@@ -121,6 +124,7 @@ def evaluate_images(image_url_list):
       results = np.squeeze(results)
 
       top_k = results.argsort()[-5:][::-1]
+      print(image_url_list[k]); k += 1
       for i in top_k:
         print(labels[i], results[i])
 
