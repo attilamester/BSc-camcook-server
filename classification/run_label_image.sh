@@ -12,7 +12,7 @@ python3 tensorflow/tensorflow/examples/label_image/label_image.py \
   --labels=$LABELS \
   --input_width=224 \
   --input_height=224 \
-  --input_mean=128 \
+  --input_mean=0 \
   --input_std=128 \
   --input_layer=input \
   --output_layer=final_result

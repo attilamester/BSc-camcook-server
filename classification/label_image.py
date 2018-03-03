@@ -22,7 +22,19 @@ import argparse
 import numpy as np
 import tensorflow as tf
 
+# ==============================================================================
+# My Constants
+# ==============================================================================
+FROZEN_GRAPH_FILE = "./tmp/output_graph.pb"
+LABEL_FILE        = "./tmp/output_labels.txt"
+INPUT_HEIGHT      = 224
+INPUT_WIDTH       = 224
+INPUT_MEAN        = 0
+INPUT_STD         = 255
+INPUT_LAYER       = "input"
+OUTPUT_LAYER      = "final_result"
 
+# ==============================================================================
 def load_graph(model_file):
   graph = tf.Graph()
   graph_def = tf.GraphDef()
@@ -71,70 +83,58 @@ def load_labels(label_file):
     label.append(l.rstrip())
   return label
 
+# ==============================================================================
+# Ealuate more images with one graph loading, return list of: highest-prob. label / input image
+# ==============================================================================
+def evaluate_images(image_url_list):
+      
+  result = []
 
-if __name__ == "__main__":
-  file_name = "tensorflow/examples/label_image/data/grace_hopper.jpg"
-  model_file = \
-    "tensorflow/examples/label_image/data/inception_v3_2016_08_28_frozen.pb"
-  label_file = "tensorflow/examples/label_image/data/imagenet_slim_labels.txt"
-  input_height = 299
-  input_width = 299
-  input_mean = 0
-  input_std = 255
-  input_layer = "input"
-  output_layer = "InceptionV3/Predictions/Reshape_1"
+  graph = load_graph(FROZEN_GRAPH_FILE)
+  labels = load_labels(LABEL_FILE)
 
-  parser = argparse.ArgumentParser()
-  parser.add_argument("--image", help="image to be processed")
-  parser.add_argument("--graph", help="graph/model to be executed")
-  parser.add_argument("--labels", help="name of file containing labels")
-  parser.add_argument("--input_height", type=int, help="input height")
-  parser.add_argument("--input_width", type=int, help="input width")
-  parser.add_argument("--input_mean", type=int, help="input mean")
-  parser.add_argument("--input_std", type=int, help="input std")
-  parser.add_argument("--input_layer", help="name of input layer")
-  parser.add_argument("--output_layer", help="name of output layer")
-  args = parser.parse_args()
-
-  if args.graph:
-    model_file = args.graph
-  if args.image:
-    file_name = args.image
-  if args.labels:
-    label_file = args.labels
-  if args.input_height:
-    input_height = args.input_height
-  if args.input_width:
-    input_width = args.input_width
-  if args.input_mean:
-    input_mean = args.input_mean
-  if args.input_std:
-    input_std = args.input_std
-  if args.input_layer:
-    input_layer = args.input_layer
-  if args.output_layer:
-    output_layer = args.output_layer
-
-  graph = load_graph(model_file)
-  t = read_tensor_from_image_file(
-      file_name,
-      input_height=input_height,
-      input_width=input_width,
-      input_mean=input_mean,
-      input_std=input_std)
-
-  input_name = "import/" + input_layer
-  output_name = "import/" + output_layer
+  # get operations
+  input_name = "import/" + INPUT_LAYER
+  output_name = "import/" + OUTPUT_LAYER
   input_operation = graph.get_operation_by_name(input_name)
   output_operation = graph.get_operation_by_name(output_name)
 
-  with tf.Session(graph=graph) as sess:
-    results = sess.run(output_operation.outputs[0], {
-        input_operation.outputs[0]: t
-    })
-  results = np.squeeze(results)
+  # load images tensors into list
+  image_tensors = []
+  for image_url in image_url_list:
+    t = read_tensor_from_image_file(
+      image_url,
+      input_height = INPUT_HEIGHT,
+      input_width  = INPUT_WIDTH,
+      input_mean   = INPUT_MEAN,
+      input_std    = INPUT_STD)
+    image_tensors.append(t)
 
-  top_k = results.argsort()[-5:][::-1]
-  labels = load_labels(label_file)
-  for i in top_k:
-    print(labels[i], results[i])
+  # evaluate all images within one session call
+  with tf.Session(graph=graph) as sess:
+    for tensor in image_tensors:
+      results = sess.run(output_operation.outputs[0], {
+          input_operation.outputs[0]: tensor
+      })
+      
+      # now, result is an array of 0-1 values [...], with accordance to order in LABELS_FILE
+      results = np.squeeze(results)
+
+      top_k = results.argsort()[-5:][::-1]
+      for i in top_k:
+        print(labels[i], results[i])
+
+      # Save highest probability label 
+      result.append(labels[top_k[0]])
+  
+  return result
+# ==============================================================================
+if __name__ == "__main__":
+  
+  results = evaluate_images([
+    "./test_images/milk_1.jpg",
+    "./test_images/butter_1.jpg",
+  ])
+
+  print("Detected:")
+  print(results)

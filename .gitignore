@@ -16,6 +16,7 @@ classification/tensorflow/*
 !classification/tensorflow/tensorflow/examples/label_image/label_image.py
 
 # tmp data during training
+classification/base_models
 classification/tmp
 classification/checkpoint
 *.data-00000-of-00001
