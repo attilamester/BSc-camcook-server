@@ -1,7 +1,14 @@
 from flask import Flask, request
-import json
-import os
+import json, os, sys
 import config
+
+# Add project root to path to find sibling packages
+sys.path.append(config.PROJECT_ROOT)
+
+import segmentation.segmentation as Segmentation
+import classification.label_image as Classification
+
+print (os.path.dirname(os.path.abspath(__file__)))
 
 app = Flask(__name__)
 
@@ -28,8 +35,8 @@ def get_ingredients_from_photo(url):
     Classification: evaluate each object proposal with finetuned graph
     Return: list of ingredients aka. resut list of classification
     """
+
     # segmentation
-    import segmentation.segmentation as Segmentation
     tmp_folder = Segmentation.extract_object_proposals(url)
     object_proposals = os.listdir(tmp_folder)
     object_proposals = list(map(
@@ -37,7 +44,6 @@ def get_ingredients_from_photo(url):
     ))
     
     # classification
-    import classification.label_image as Classification
     results = Classification.evaluate_images(object_proposals)
 
     # results
@@ -47,4 +53,5 @@ def get_ingredients_from_photo(url):
 
 if __name__ == '__main__':
    #app.run("localhost", debug = True)
-   get_ingredients_from_photo('./assets/sample2.jpg')
+   #get_ingredients_from_photo('./assets/sample2.jpg')
+    pass

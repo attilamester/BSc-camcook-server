@@ -1,9 +1,15 @@
 import cv2
 import numpy as np
-import os, shutil
-import config
+import os, shutil, sys
+
+# Add project root to path to find sibling packages
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from server import config
 
 OBJECT_PROPOSALS_DIR = os.path.join(config.PROJECT_ROOT, "./segmentation/tmp_object_proposals")
+CANNY_FIRST_THRESHOLD_BOTTOM,  CANNY_FIRST_THRESHOLD_UPPER  = 100, 200
+CANNY_SECOND_THRESHOLD_BOTTOM, CANNY_SECOND_THRESHOLD_UPPER = 50, 120
+
 
 # ======================================================================
 # Notes:
@@ -81,7 +87,7 @@ def get_region_of_contour(image, contour):
 def extract_object_proposals_from_region_proposals(region, base_name):
     """Processes main region with Canny + findContours, and saves object proposals in directory"""
     original = np.copy(region)
-    edges = cv2.Canny(region, 100, 200)
+    edges = cv2.Canny(region, CANNY_SECOND_THRESHOLD_BOTTOM, CANNY_SECOND_THRESHOLD_UPPER)
     _ , contours, hierarchy = cv2.findContours(edges, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
     contours = list(map(
         lambda contour: cv2.boundingRect(contour)
@@ -154,7 +160,7 @@ def extract_object_proposals(url):
     #show_img(img_blured, "Blured")
 
     # Canny edge detection with lower-upper threshold: 100-200
-    edges = cv2.Canny(img_blured, 100, 200)
+    edges = cv2.Canny(img_blured, CANNY_FIRST_THRESHOLD_BOTTOM, CANNY_FIRST_THRESHOLD_UPPER)
     #show_img(edges, "Canny edges")
 
     # find contours

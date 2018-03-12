@@ -17,7 +17,7 @@ from __future__ import absolute_import
 from __future__ import division
 from __future__ import print_function
 
-import argparse
+import argparse, os
 
 import numpy as np
 import tensorflow as tf
@@ -25,8 +25,10 @@ import tensorflow as tf
 # ==============================================================================
 # My Constants
 # ==============================================================================
-import os
+# Add project root to path to find sibling packages
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from server import config
+
 FROZEN_GRAPH_FILE = os.path.join(config.PROJECT_ROOT, "./classification/tmp/output_graph.pb")
 LABEL_FILE        = os.path.join(config.PROJECT_ROOT, "./classification/tmp/output_labels.txt")
 INPUT_HEIGHT      = 224
@@ -88,7 +90,7 @@ def load_labels(label_file):
 # ==============================================================================
 # Ealuate more images with one graph loading, return list of: highest-prob. label / input image
 # ==============================================================================
-def evaluate_images(image_url_list):
+def evaluate_images(image_url_list, log = False):
       
   result = []
 
@@ -124,13 +126,17 @@ def evaluate_images(image_url_list):
       results = np.squeeze(results)
 
       top_k = results.argsort()[-5:][::-1]
-      print(image_url_list[k]); k += 1
-      for i in top_k:
-        print(labels[i], results[i])
+      if log:
+        print(image_url_list[k]);
+        
+        for i in top_k:
+          print(labels[i], results[i])
 
       # Save highest probability label 
-      result.append(labels[top_k[0]])
-  
+      result.append({
+        "file": labels[top_k[0]])
+      
+      k += 1
   return result
 # ==============================================================================
 if __name__ == "__main__":
