@@ -11,7 +11,7 @@ def scrape_default(DOM):
 # Site-specific scrape-methods
 # ============================
 def scrape_emag(DOM):
-    """Returns urls of images scraped for DOM specific for milk webpage"""
+    """Returns urls of images scraped from emag"""
 
     products = list(DOM.select("a.js-product-url"))
     images = list(map(lambda pr: list(pr.select("img")), products))
