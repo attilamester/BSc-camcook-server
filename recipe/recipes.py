@@ -28,8 +28,13 @@ INGREDIENTS_EN_HU = {
 # - ingredient list comes from neural network, so it's in english
 # - mapping is needed to site specific language (HU)
 # ============================
-def scrape_nosalty(ingredient_list):
-    """Scrape nosalty: send request with given ingredient list, parse result"""
+def scrape_nosalty(ingredient_list, lower_r_index, upper_r_index):
+    """
+    Scrape nosalty: send request with given ingredient list, parse result
+    From mobile app - point of view:
+    - send back just a fragment of recipes: [lower_r_index, upper_r_index)
+    - if user clicks "Get more results", execute again, for [upper_r_index, ..)
+    """
 
     url = "http://www.nosalty.hu/mi-van-a-hutodben?"
     for i in range(len(ingredient_list)):
