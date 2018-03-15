@@ -30,7 +30,17 @@ INGREDIENTS_EN_HU = {
 # - ingredient list comes from neural network, so it's in english
 # - mapping is needed to site specific language (HU)
 # ============================
-def scrape_generic_recipe_site(site_url_builder, site_extractor, recipe_extractor, ingredient_list, lower_r_index = 0, upper_r_index = 10):
+def scrape_generic_recipe_site(site_url_builder, site_extractor, recipe_extractor, ingredient_list, lower_r_no = 0, upper_r_no = 10, page_no = 1):
+    """
+    Wrapper func. for scrape_generic_recipe_site_no_sort
+    Only sorts it output. Because other is recursive, 
+    this saves overhead of unnecessary sorting when combining result lists of more pages, and sorting only once
+    """
+    return sorted(
+        scrape_generic_recipe_site_no_sort(site_url_builder, site_extractor, recipe_extractor, ingredient_list, lower_r_no, upper_r_no, page_no),
+        key = lambda recipe: recipe["title"]
+    )
+def scrape_generic_recipe_site_no_sort(site_url_builder, site_extractor, recipe_extractor, ingredient_list, lower_r_no = 0, upper_r_no = 10, page_no = 1):
     """
     Fully generic method - no site-specific data is used
 
@@ -38,12 +48,18 @@ def scrape_generic_recipe_site(site_url_builder, site_extractor, recipe_extracto
     site_extractor   - function returning list of recipe-dom elements of a site
     recipe_extractor - function returning recipe object from recipe-dom element
 
-    From mobile app - point of view:
-    - send back just a fragment of recipes: [lower_r_index, upper_r_index)
-    - if user clicks "Get more results", execute again, for [upper_r_index, ..)
-    """
+    page_no - by default, search on first page. If lower/upper indexes are so, that need to traverse to further pages,
+              will call itself with page_no++
+            - used at url builder: if page_no > 0, gets link from 'Next page' link on original site
 
-    url = site_url_builder(ingredient_list)
+    From mobile app - point of view:
+    - send back just a fragment of recipes: [lower_r_no, upper_r_no]; ex: [1,5] will send back recipes[0:5]
+    - if user clicks "Get more results", execute again, for [upper_r_no, ..)
+    """
+    if lower_r_no > upper_r_no:
+        return []
+
+    url = site_url_builder(ingredient_list, page_no)
 
     try:
         page = requests.get(url)
@@ -54,16 +70,37 @@ def scrape_generic_recipe_site(site_url_builder, site_extractor, recipe_extracto
     DOM = BeautifulSoup(page.content, "html.parser")
 
     dom_recipes = site_extractor(DOM)
-
+    found_on_this_page = len(dom_recipes)
     # !! Sort needed on dom_recipes, because order matters: want to give back from ith. - to jth.
 
-    if upper_r_index < len(dom_recipes):
+    if upper_r_no <= found_on_this_page:
         """Easiest case: select from recipes from the existing list"""
-        return sorted(execute_paralell(recipe_extractor, dom_recipes[lower_r_index:upper_r_index]), key = lambda recipe: recipe["title"])
+        return execute_paralell(recipe_extractor, dom_recipes[lower_r_no-1 : upper_r_no])
 
-    if upper_r_index >= len(dom_recipes):
+    if lower_r_no > found_on_this_page:
         """Need to turn to page two, if possible"""
-        return []
+        return scrape_generic_recipe_site_no_sort(
+            site_url_builder,
+            site_extractor,
+            recipe_extractor,
+            ingredient_list,
+            lower_r_no - found_on_this_page,
+            upper_r_no - found_on_this_page,
+            page_no + 1
+        )
+    else:
+        """Hardest case: need recipes from this site, and from further sites, too"""
+        recipes_from_this_site = execute_paralell(recipe_extractor, dom_recipes[lower_r_no-1 : ])
+        recipes_from_next_sites= scrape_generic_recipe_site_no_sort(
+            site_url_builder,
+            site_extractor,
+            recipe_extractor,
+            ingredient_list,
+            1,
+            upper_r_no - found_on_this_page,
+            page_no + 1
+        )
+        return recipes_from_this_site + recipes_from_next_sites
 
 
 def get_next_page_emag(DOM, sub_pages_visited):
@@ -79,8 +116,14 @@ if __name__ == "__main__":
         nosalty.nosalty_site_url_builder,
         nosalty.nosalty_site_extractor,
         nosalty.nosalty_recipe_extractor,
-        ["milk"])
+        ["milk"],
+        lower_r_no = 46, upper_r_no = 48, page_no=2)
 
-    print(recipes)
+    import pprint
+    pp = pprint.PrettyPrinter()
+    for i in range(len(recipes)):
+        print("========== " + str(i))
+        pp.pprint(recipes[i])
+        
 
     
