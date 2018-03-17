@@ -5,10 +5,8 @@ import config
 # Add project root to path to find sibling packages
 sys.path.append(config.PROJECT_ROOT)
 
-import segmentation.segmentation as Segmentation
-import classification.label_image as Classification
-
-print (os.path.dirname(os.path.abspath(__file__)))
+from segmentation import segmentation
+from classification import label_image, classification
 
 app = Flask(__name__)
 
@@ -37,21 +35,19 @@ def get_ingredients_from_photo(url):
     """
 
     # segmentation
-    tmp_folder = Segmentation.extract_object_proposals(url)
-    object_proposals = os.listdir(tmp_folder)
-    object_proposals = list(map(
-        lambda file_name: os.path.join(tmp_folder, file_name), object_proposals
-    ))
+    object_proposal_files = segmentation.extract_object_proposals(url)
     
     # classification
-    results = Classification.evaluate_images(object_proposals)
+    raw_results = label_image.evaluate_images(object_proposal_files, log = True)
 
     # results
-    results = list(set(results))
+    results = classification.get_final_classification_results(raw_results)
     print("The following objects were detected:")
-    print(results)        
+    
+    import pprint
+    pp = pprint.PrettyPrinter()
+    pp.pprint(results)
 
 if __name__ == '__main__':
    #app.run("localhost", debug = True)
-   #get_ingredients_from_photo('./assets/sample2.jpg')
-    pass
+   get_ingredients_from_photo('./assets/sample2.jpg')

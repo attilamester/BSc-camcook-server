@@ -141,7 +141,7 @@ def show_img(image, title = "Sample title", wait = True):
 # ======================================================================
 
 def extract_object_proposals(url):
-    """Return directory name with list of images: segmentation results / region proposals"""
+    """Return list of absolute path to images: segmentation results / region proposals"""
 
     # Create object proposals' folder - here will be saved the extracted images
     if os.path.exists(OBJECT_PROPOSALS_DIR):
@@ -174,7 +174,12 @@ def extract_object_proposals(url):
         extract_object_proposals_from_region_proposals(region, "proposal_" + str(i))
         i += 1
 
-    return OBJECT_PROPOSALS_DIR
+    file_names = sorted(os.listdir(OBJECT_PROPOSALS_DIR))
+    abs_file_names = list(map(
+        lambda file_name: os.path.join(OBJECT_PROPOSALS_DIR, file_name), file_names
+    ))
+
+    return abs_file_names
 if __name__ == "__main__":
     
     # Extract object proposals

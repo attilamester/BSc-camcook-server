@@ -17,7 +17,7 @@ from __future__ import absolute_import
 from __future__ import division
 from __future__ import print_function
 
-import argparse, os
+import argparse, os, sys
 
 import numpy as np
 import tensorflow as tf
@@ -132,9 +132,15 @@ def evaluate_images(image_url_list, log = False):
         for i in top_k:
           print(labels[i], results[i])
 
-      # Save highest probability label 
+      # Save probs. of all classes / file
+      probs = {}
+      for i in top_k:
+            probs[labels[i]] = results[i]
+
       result.append({
-        "file": labels[top_k[0]])
+        "file": image_url_list[k], 
+        "probs": probs
+      })
       
       k += 1
   return result
