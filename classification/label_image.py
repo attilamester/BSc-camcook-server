@@ -138,7 +138,7 @@ def evaluate_images(image_url_list, log = False):
             probs[labels[i]] = results[i]
 
       result.append({
-        "file": image_url_list[k], 
+        "file_index": k,
         "probs": probs
       })
       

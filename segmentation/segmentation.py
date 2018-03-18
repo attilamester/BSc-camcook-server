@@ -18,7 +18,26 @@ CANNY_SECOND_THRESHOLD_BOTTOM, CANNY_SECOND_THRESHOLD_UPPER = 50, 120
 # Curve: is a continuous set of same intensity pixels on the image
 # Contour: is a numpy array of points, bounding some curve on the image -> is applied on binary images: black-white
 
+# ======================================================================
+def draw_bounding_rect_on(url, boundingrect_label_list):
+    """
+    Draws bounding rects of specified rect. indexes on image of url.
 
+    Arguments:
+        url                                              -- abs path, image to draw on
+        boundingrect_label_list  [((x, y ,w, h), label)] --
+    
+    Returns:
+        cv2.image
+    """
+    image      = cv2.imread(url, 1)
+    return_img = np.copy(image)
+
+    for item in boundingrect_label_list:
+        x, y, w, h = item[0]
+        cv2.rectangle(return_img, (x,y), (x+w,y+h), (0, 0, 255), 2) # red box, 2px width
+    
+    return return_img
 
 # ======================================================================
 # Core : Process regions
@@ -34,77 +53,110 @@ def extract_main_regions(image, contours, hierarchy, draw = False):
         - NOTE: this may not work on all fridges, maybe examining all main parts is a more certain method
     
     If draw is set, draws extracted main region on input image
+    
+    Arguments:
+        - image       cv2.image                       -- 
+        - contours    [cv2.contour]                   -- result of cv2.findContours
+        - hierarchy   [cv2.hierarchy]                 -- result of cv2.findContours
+    
+    Keyword Arguments:
+        - draw        bool                            -- Draw extracted regions to a cloned image (default: {False})
+    
+    Returns:
+        - [(region, bounding_rect)]                   -- list of extracted regions - their bounding rects
+        - cv2.image                                   -- image with drawn regions
     """
+
     if draw:
         tmp_img = np.copy(image)
     else:
         tmp_img = image
 
     # Create contour-bounding-rect-object list: [(x, y, w, h), ...]
-    contours = list(map(
+    bounding_rects = list(map(
         lambda contour: cv2.boundingRect(contour)
     , contours))
 
     # Sort contours by size of their bounding rect: widest the first 
     # !! with reference to hierarchy list !!
     hierarchy = hierarchy[0].tolist() # originally, it"s a numpy matrix
-    zipped = zip(contours, hierarchy)
+    zipped = zip(bounding_rects, hierarchy)
     zipped = sorted(zipped, key = 
         lambda ensemble: ensemble[0][2]
         # ensemble:: ((x,y,w,h), [hierarhy])
         # width is 3rd. element in contour
     , reverse = True)
-    CONTOURS, HIERARCHY = zip(*zipped)
+    BOUNDING_RECTS, HIERARCHY = zip(*zipped)
     
-    regions = []
+    region_boundingrect_list = []    # List of Tuple of: [(sub-image extracted from original, corresponding (x,y,w,h)-bounding rect. of a region)]
+    
     # iterate through contours, biggest the first
-    for contour, hierarchy in zip(CONTOURS, HIERARCHY):
-        region = get_region_of_contour(image, contour)
+    for bounding_rect, hierarchy in zip(BOUNDING_RECTS, HIERARCHY):
+        region = get_content_of_bounding_rect(image, bounding_rect)
         if len(region) == 0:
             continue
-        regions.append(region)
-
+        region_boundingrect_list.append((region, bounding_rect))
+        
         # children = get_children_of_contour(CONTOURS, HIERARCHY, hierarchy)
         # print("Children: " + str(len(children)))
         # childNo = 1
         # for ch in children:
         #     cnt = ch[0]
-        #     region = get_region_of_contour(image, cnt)
+        #     region = get_content_of_bounding_rect(image, cnt)
         #     show_img(region, "Child region " + str(childNo))
         #     childNo += 1
         if draw:
-            x, y, w, h = contour
+            x, y, w, h = bounding_rect
             cv2.rectangle(tmp_img, (x,y), (x+w,y+h), (0,255,0), 2) # green bounding box, 2 pixel width
-    return regions, tmp_img
+    return region_boundingrect_list, tmp_img
 
-def get_region_of_contour(image, contour):
+def get_content_of_bounding_rect(image, contour):
     x, y, w, h = contour
     if w < 50 or h < 50:
         return []
     region_proposal = image[y : (y + h), x : (x + w)]
     return region_proposal
 
-def extract_object_proposals_from_region_proposals(region, base_name):
-    """Processes main region with Canny + findContours, and saves object proposals in directory"""
-    original = np.copy(region)
-    edges = cv2.Canny(region, CANNY_SECOND_THRESHOLD_BOTTOM, CANNY_SECOND_THRESHOLD_UPPER)
+def extract_object_proposals_from_region_proposals(region_boundingrect, base_name):
+    """
+    Processes main region with Canny + findContours, and saves object proposals in directory
+
+    Arguments:
+        - region_boundingrect 
+                       (cv2.image, contour-bounding-box)  -- one of the list of output from: extract_main_regions
+        - base_name      string                           -- output file name without ext., ex. proposal
+    
+    Returns:
+        - (file_name, bounding_rect)                      -- file_name: file under OBJECT_PROPOSALS_DIR
+                                                          -- bounding_rect: the box which represents the file, 
+                                                             in order to draw bounding box on original image
+    """
+    main_region       = region_boundingrect[0]
+    main_boundingrect = region_boundingrect[1]
+
+    original_img = np.copy(main_region)
+    edges = cv2.Canny(main_region, CANNY_SECOND_THRESHOLD_BOTTOM, CANNY_SECOND_THRESHOLD_UPPER)
     _ , contours, hierarchy = cv2.findContours(edges, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
-    contours = list(map(
+    bounding_rects = list(map(
         lambda contour: cv2.boundingRect(contour)
     , contours))
-    contours = sorted(contours, key = 
+    bounding_rects = sorted(bounding_rects, key = 
         lambda cnt: cnt[2] * cnt[3]
         # ensemble:: ((x,y,w,h), [hierarhy])
         # sort by area
     , reverse = True)
 
+    file_boundingrect_list = []
+
     # Saving main region - maybe this is a good proposal, too
     path = os.path.join(OBJECT_PROPOSALS_DIR, base_name + ".jpg")
-    cv2.imwrite(path, original)
+    cv2.imwrite(path, original_img)
+    file_boundingrect_list.append((base_name + ".jpg", main_boundingrect))
+    
 
     i = 1
-    for contour in contours:
-        object_proposal = get_region_of_contour(original, contour)
+    for rect in bounding_rects:
+        object_proposal = get_content_of_bounding_rect(original_img, rect)
         if len(object_proposal) == 0:
             continue
 
@@ -112,7 +164,17 @@ def extract_object_proposals_from_region_proposals(region, base_name):
         path = os.path.join(OBJECT_PROPOSALS_DIR, image_name)
 
         cv2.imwrite(path, object_proposal)
-    
+
+        file_boundingrect_list.append((image_name, 
+            (
+                rect[0] + main_boundingrect[0],     # rect[0] - x offset relative to main_region, but not to original input photo
+                rect[1] + main_boundingrect[1],     # So, need to add x, y offsets of main_region relative to original input photo
+                rect[2],                            # w and h remain the one of rect
+                rect[3]
+            )
+        ))
+
+    return file_boundingrect_list
 # ======================================================================
 # Likely, won"t be used. Too much constraint to view same-width, same-hierarchy level regions,
 # may loose info on some input images
@@ -141,7 +203,14 @@ def show_img(image, title = "Sample title", wait = True):
 # ======================================================================
 
 def extract_object_proposals(url):
-    """Return list of absolute path to images: segmentation results / region proposals"""
+    """    
+    Arguments:
+        url             -- image to process
+    
+    Returns:
+        dir, [(file_name), (x, y, w, h)] -- output directory, with (file name - bounding rect.) pairs
+    """
+
 
     # Create object proposals' folder - here will be saved the extracted images
     if os.path.exists(OBJECT_PROPOSALS_DIR):
@@ -165,21 +234,21 @@ def extract_object_proposals(url):
 
     # find contours
     _ , contours, hierarchy = cv2.findContours(edges, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE) # first return value == same as input image
-    main_regions, segmented_image = extract_main_regions(img, contours, hierarchy, True)
+    main_region_boundingrect_list, segmented_image = extract_main_regions(img, contours, hierarchy, True)
     #show_img(segmented_image, "Showing extracted main regions")
     
-    print("Main regions found: " + str(len(main_regions)))
+    print("Main regions found: " + str(len(main_region_boundingrect_list)))
+
+    file_boundingrect_list = []
+
     i = 1
-    for region in main_regions:
-        extract_object_proposals_from_region_proposals(region, "proposal_" + str(i))
+    for region_boundingrect in main_region_boundingrect_list:
+        file_boundingrect_list.extend(
+            extract_object_proposals_from_region_proposals(region_boundingrect, "proposal_" + str(i))
+        )
         i += 1
 
-    file_names = sorted(os.listdir(OBJECT_PROPOSALS_DIR))
-    abs_file_names = list(map(
-        lambda file_name: os.path.join(OBJECT_PROPOSALS_DIR, file_name), file_names
-    ))
-
-    return abs_file_names
+    return OBJECT_PROPOSALS_DIR, file_boundingrect_list
 if __name__ == "__main__":
     
     # Extract object proposals
