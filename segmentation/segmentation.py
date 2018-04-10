@@ -1,6 +1,7 @@
 import cv2
 import numpy as np
 import os, shutil, sys
+import logging
 
 # Add project root to path to find sibling packages
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -9,7 +10,6 @@ from server import config
 OBJECT_PROPOSALS_DIR = os.path.join(config.PROJECT_ROOT, "./segmentation/tmp_object_proposals")
 CANNY_FIRST_THRESHOLD_BOTTOM,  CANNY_FIRST_THRESHOLD_UPPER  = 100, 200
 CANNY_SECOND_THRESHOLD_BOTTOM, CANNY_SECOND_THRESHOLD_UPPER = 50, 120
-
 
 # ======================================================================
 # Notes:
@@ -237,7 +237,7 @@ def extract_object_proposals(url):
     main_region_boundingrect_list, segmented_image = extract_main_regions(img, contours, hierarchy, True)
     #show_img(segmented_image, "Showing extracted main regions")
     
-    print("Main regions found: " + str(len(main_region_boundingrect_list)))
+    # print("Main regions found: " + str(len(main_region_boundingrect_list)))
 
     file_boundingrect_list = []
 

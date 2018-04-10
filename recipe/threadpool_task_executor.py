@@ -1,8 +1,6 @@
 from threading import Thread
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-results = [None] * 100
-
 def execute_paralell(function, input_list, workers = 20):
     """
     extractor

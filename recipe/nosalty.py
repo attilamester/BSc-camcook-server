@@ -1,6 +1,9 @@
-import requests
+import requests, sys, os
 from bs4 import BeautifulSoup
-from recipe_api import INGREDIENTS_EN_HU
+
+# Add project root to path to find sibling packages
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from server import config
 
 def nosalty_site_url_builder(ingredient_list, page_no = 1):
     """
@@ -9,7 +12,7 @@ def nosalty_site_url_builder(ingredient_list, page_no = 1):
     url = "http://www.nosalty.hu/mi-van-a-hutodben?"
     
     for i in range(len(ingredient_list)):
-        url += "alapanyag[" + str(i) + "]=" + INGREDIENTS_EN_HU[ingredient_list[i]] + "&"
+        url += "alapanyag[" + str(i) + "]=" + config.INGREDIENTS_EN_HU[ingredient_list[i]] + "&"
     
     current_page = url
     while page_no > 1:

@@ -39,6 +39,10 @@ INPUT_LAYER       = "input"
 OUTPUT_LAYER      = "final_result"
 
 # ==============================================================================
+# Disable tf logs under level 3 : Error
+os.environ['TF_CPP_MIN_LOG_LEVEL']='3'
+
+# ==============================================================================
 def load_graph(model_file):
   graph = tf.Graph()
   graph_def = tf.GraphDef()

@@ -14,23 +14,41 @@
 import requests
 import os, shutil, sys
 from bs4 import BeautifulSoup
-from threadpool_task_executor import execute_paralell
+
 import nosalty
+from threadpool_task_executor import execute_paralell
 
-# ============================
-# EN - HU ingredient mapping
-# ============================
-INGREDIENTS_EN_HU = {
-    "milk": "tej", "cheese": "sajt", "butter": "vaj"
-}
-
+BUILT_IN_SITES = []
 # ============================
 # Site-specific scrape-methods in separate modules
 # Note:
 # - ingredient list comes from neural network, so it's in english
 # - mapping is needed to site specific language (HU)
 # ============================
-def scrape_generic_recipe_site(site_url_builder, site_extractor, recipe_extractor, ingredient_list, lower_r_no = 0, upper_r_no = 10, page_no = 1):
+def init_sites():
+    global BUILT_IN_SITES
+
+    if len(BUILT_IN_SITES) == 0:
+        BUILT_IN_SITES = [{
+            "name": "nosalty",
+            "methods": (
+                    nosalty.nosalty_site_url_builder,
+                    nosalty.nosalty_site_extractor,
+                    nosalty.nosalty_recipe_extractor)
+        }]
+def scrape_generic_recipe_site(site, ingredient_list, lower_r_no, upper_r_no):
+    init_sites()
+    for item in BUILT_IN_SITES:
+        if site == item["name"]:
+            return scrape_generic_recipe_site_(
+                item["methods"][0],
+                item["methods"][1],
+                item["methods"][2],
+                ingredient_list,
+                lower_r_no, upper_r_no)
+    else:
+        return "Please provide a site from list: " + str(list(map(lambda i: i["name"], BUILT_IN_SITES)))
+def scrape_generic_recipe_site_(site_url_builder, site_extractor, recipe_extractor, ingredient_list, lower_r_no = 1, upper_r_no = 10, page_no = 1):
     """
     Wrapper func. for scrape_generic_recipe_site_no_sort
     Only sorts it output. Because other is recursive, 
@@ -40,7 +58,7 @@ def scrape_generic_recipe_site(site_url_builder, site_extractor, recipe_extracto
         scrape_generic_recipe_site_no_sort(site_url_builder, site_extractor, recipe_extractor, ingredient_list, lower_r_no, upper_r_no, page_no),
         key = lambda recipe: recipe["title"]
     )
-def scrape_generic_recipe_site_no_sort(site_url_builder, site_extractor, recipe_extractor, ingredient_list, lower_r_no = 0, upper_r_no = 10, page_no = 1):
+def scrape_generic_recipe_site_no_sort(site_url_builder, site_extractor, recipe_extractor, ingredient_list, lower_r_no = 1, upper_r_no = 10, page_no = 1):
     """
     Fully generic method - no site-specific data is used
 
@@ -111,19 +129,19 @@ def get_next_page_emag(DOM, sub_pages_visited):
     return ""
 
 if __name__ == "__main__":
-    
-    recipes = scrape_generic_recipe_site(
-        nosalty.nosalty_site_url_builder,
-        nosalty.nosalty_site_extractor,
-        nosalty.nosalty_recipe_extractor,
-        ["milk"],
-        lower_r_no = 46, upper_r_no = 48, page_no=2)
+    pass
+    # recipes = scrape_generic_recipe_site_(
+    #     nosalty.nosalty_site_url_builder,
+    #     nosalty.nosalty_site_extractor,
+    #     nosalty.nosalty_recipe_extractor,
+    #     ["milk"],
+    #     lower_r_no = 46, upper_r_no = 48, page_no=2)
 
-    import pprint
-    pp = pprint.PrettyPrinter()
-    for i in range(len(recipes)):
-        print("========== " + str(i))
-        pp.pprint(recipes[i])
+    # import pprint
+    # pp = pprint.PrettyPrinter()
+    # for i in range(len(recipes)):
+    #     print("========== " + str(i))
+    #     pp.pprint(recipes[i])
         
 
     
