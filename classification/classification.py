@@ -41,7 +41,8 @@ def what_is_detected_from(result):
     """
 
     for _class, _value in result.items():
-        if _value >= 0.65:
-            return _class
+        if _value >= 0.70:
+            # print (_class)
+            return _class            
     
     return None

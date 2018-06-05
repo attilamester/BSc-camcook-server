@@ -9,7 +9,8 @@ from server import config
 
 OBJECT_PROPOSALS_DIR = os.path.join(config.PROJECT_ROOT, "./segmentation/tmp_object_proposals")
 CANNY_FIRST_THRESHOLD_BOTTOM,  CANNY_FIRST_THRESHOLD_UPPER  = 100, 200
-CANNY_SECOND_THRESHOLD_BOTTOM, CANNY_SECOND_THRESHOLD_UPPER = 50, 120
+CANNY_SECOND_THRESHOLD_BOTTOM, CANNY_SECOND_THRESHOLD_UPPER = 40, 150 
+BOUNDING_RECT_MIN_WIDTH,       BOUND_RECT_MIN_HEIGHT = 50, 50
 
 # ======================================================================
 # Notes:
@@ -110,9 +111,9 @@ def extract_main_regions(image, contours, hierarchy, draw = False):
             cv2.rectangle(tmp_img, (x,y), (x+w,y+h), (0,255,0), 2) # green bounding box, 2 pixel width
     return region_boundingrect_list, tmp_img
 
-def get_content_of_bounding_rect(image, contour):
-    x, y, w, h = contour
-    if w < 50 or h < 50:
+def get_content_of_bounding_rect(image, bounding_rect):
+    x, y, w, h = bounding_rect
+    if w < BOUNDING_RECT_MIN_WIDTH or h < BOUND_RECT_MIN_HEIGHT:
         return []
     region_proposal = image[y : (y + h), x : (x + w)]
     return region_proposal
@@ -226,16 +227,19 @@ def extract_object_proposals(url):
 
     # blur with 3x3 kernel
     img_blured = cv2.blur(img_gray, (2, 2));
-    #show_img(img_blured, "Blured")
+    # show_img(img_blured, "Blured")
+    cv2.imwrite(os.path.join(OBJECT_PROPOSALS_DIR, "segmentation_blured.png"), img_blured)
 
     # Canny edge detection with lower-upper threshold: 100-200
     edges = cv2.Canny(img_blured, CANNY_FIRST_THRESHOLD_BOTTOM, CANNY_FIRST_THRESHOLD_UPPER)
-    #show_img(edges, "Canny edges")
+    # show_img(edges, "Canny edges")
+    cv2.imwrite(os.path.join(OBJECT_PROPOSALS_DIR, "segmentation_edges.png"), edges)
 
     # find contours
     _ , contours, hierarchy = cv2.findContours(edges, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE) # first return value == same as input image
     main_region_boundingrect_list, segmented_image = extract_main_regions(img, contours, hierarchy, True)
-    #show_img(segmented_image, "Showing extracted main regions")
+    # show_img(segmented_image, "Showing extracted main regions")
+    cv2.imwrite(os.path.join(OBJECT_PROPOSALS_DIR, "segmentation_boxes.png"), segmented_image)
     
     # print("Main regions found: " + str(len(main_region_boundingrect_list)))
 

@@ -29,3 +29,6 @@ classification/checkpoint
 # tmp data during segmentation
 segmentation/tmp_object_proposals
 segmentation/tmp_object_proposals/*
+assets/
+
+segmentation_edges\.png

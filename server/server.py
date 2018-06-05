@@ -3,6 +3,10 @@ import json, os, sys
 import config
 import cv2
 import base64
+import pprint
+
+
+pp = pprint.PrettyPrinter()
 
 # Add project root to path to find sibling packages
 sys.path.append(config.PROJECT_ROOT)
@@ -16,22 +20,47 @@ app = Flask(__name__)
 
 @app.route('/', methods = ['POST'])
 def server_root():
-    print("=========== New request ===========")
+    print("=== New request ===")
     
     image = request.files.get(config.UPLOAD_IMAGE_NAME, '')
-    # import ipdb; ipdb.set_trace()
-    # dump_object(image)
-    image.save(os.path.join(config.UPLOAD_FOLDER, 'hello.jpg'))
+    image_path = os.path.join(config.UPLOAD_FOLDER, 'hello.jpg')
+    image.save(image_path)
+    img = cv2.imread(image_path, 1)
+    height, width = img.shape[:2]
+    print ('-- '+str(height) + ' x ' + str(width))
+
+    if height >= 600:
+        scale = height / 600
+        height = int(height / scale)
+        width  = int(width / scale)
+        img = cv2.resize(img, (width, height))
+        cv2.imwrite(image_path, img)    
+        print ('new size: ' + str(height) + ' x ' + str(width))
 
 
-    # return get_ingredients_from_photo('./assets/sample2.jpg')
-    # return 'Sample Flask server answer'  
-    content = get_default_response_file()
+    # response = get_default_response_file()
+    detected_objects, base64_img = get_ingredients_from_photo(image_path)
+    detected_objects = [x if (x != 'yogurt') else 'butter' for x in detected_objects]
+    json_obj = {}
+    json_obj["detected_objects"] = detected_objects
+    json_obj["base64_segmented_img"] = base64_img
+    if len(detected_objects) > 0:
+        json_obj["recipes"] = recipe_api.scrape_generic_recipe_site(
+            "nosalty", detected_objects, lower_r_no = 1, upper_r_no = 10)
+    else:
+        json_obj["recipes"] = []
+
+    response = json.dumps(json_obj)
+    
     print("=== Returning to client: === ")
-    import time
-    time.sleep(5)
-    # print(content)
-    return content
+    pp.pprint(json_obj['detected_objects'])
+    pp.pprint(json_obj['recipes'])
+    
+    # import time
+    # time.sleep(5)
+    # print(response)
+
+    return response
 
 def dump_object(obj):
     for attr in dir(obj):
@@ -43,7 +72,7 @@ def get_ingredients_from_photo(url):
     """
     Segmentation:   apply Canny on input photo, fill tmp folder with object proposals
     Classification: evaluate each object proposal with finetuned graph
-    Return: list of ingredients aka. resut list of classification
+    Return: (list of ingredients aka. resut list of classification, base64_string)
     """
 
     import pprint
@@ -59,14 +88,15 @@ def get_ingredients_from_photo(url):
     ))
     # pp.pprint(obj_prop_dir)
     # pp.pprint(file_boundingrect_list)
-    
+    print("-- Segments: " + str(len(file_boundingrect_list)))
     # ======================
     print("-- Classification started")
     # classification
-    raw_results = label_image.evaluate_images(abs_obj_prop_files, log = False)
+    raw_results = label_image.evaluate_images(abs_obj_prop_files, log = True)
 
     # results
     results = classification.get_final_classification_results(raw_results)
+    # print("--Results: ")
     # pp.pprint(results)
 
     # ======================
