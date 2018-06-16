@@ -71,7 +71,7 @@ def dump_object(obj):
             print( "obj.%s = %s" % (attr, getattr(obj, attr)))
 
 
-def get_ingredients_from_photo(url):
+def get_ingredients_from_photo(url, verbose = False, draw_label_too = False):
     """
     Segmentation:   apply Canny on input photo, fill tmp folder with object proposals
     Classification: evaluate each object proposal with finetuned graph
@@ -89,8 +89,9 @@ def get_ingredients_from_photo(url):
     abs_obj_prop_files = list(map(
         lambda item: os.path.join(obj_prop_dir, item[0]), file_boundingrect_list
     ))
-    # pp.pprint(obj_prop_dir)
-    # pp.pprint(file_boundingrect_list)
+    if verbose:
+        pp.pprint(obj_prop_dir)
+        pp.pprint(file_boundingrect_list)
     print("-- Segments: " + str(len(file_boundingrect_list)))
     # ======================
     print("-- Classification started")
@@ -99,9 +100,11 @@ def get_ingredients_from_photo(url):
 
     # results
     results = classification.get_final_classification_results(raw_results)
-    # print("--Results: ")
-    # pp.pprint(results)
-
+    if verbose:
+        print("--Results: ")
+        pp.pprint(list(zip(abs_obj_prop_files, raw_results)))
+        pp.pprint(results)
+    print ("--Detected: ", str(results[0]))
     # ======================
     # iterate over boundingrect_index_label list
     boundingrect_label_list = []
@@ -111,10 +114,11 @@ def get_ingredients_from_photo(url):
         )
     # pp.pprint(boundingrect_label_list)
     # draw boxes of confident classification on original image
-    segmented_img = segmentation.draw_bounding_rect_on(url, boundingrect_label_list)
+    segmented_img = segmentation.draw_bounding_rect_on(url, boundingrect_label_list, draw_label_too)
     
-    # cv2.imshow("Result", segmented_img)
-    # cv2.waitKey(0)
+    if verbose:
+        cv2.imshow("Result", segmented_img)
+        cv2.waitKey(0)
     
     return results[0], convert_cv2_image_to_string(segmented_img)
     
@@ -147,15 +151,25 @@ def set_default_response_file():
             "nosalty", detected_objects, lower_r_no = 1, upper_r_no = 3)
         json.dump(json_obj, f, ensure_ascii=False)
 
-if __name__ == '__main__':
-    # To allow wlan connections to this server:
-    # sudo iptables -I INPUT -p tcp --dport 5000 -j ACCEPT
-    app.run(host = "0.0.0.0")
+def test_chain():
+    # ====================
+    # Test
+    # ====================
 
     # content = get_default_response_file()
     # import pprint
     # pp = pprint.PrettyPrinter()
     # pp.pprint(content)
-
+    test_path = '/media/amester/15F9BADD52C83E7D/_egyetem_/_thesis/server/assets/test_fridge_1.jpg'
+    detected_objects, base64_img = get_ingredients_from_photo(test_path, verbose=True, draw_label_too=True)
+    print("Img: {}, detected: ".format(test_path))
+    pp.pprint(detected_objects)
     
+if __name__ == '__main__':
     
+    if len(sys.argv) > 1 and sys.argv[1] == 'test':
+        test_chain()
+    else:
+        # To allow wlan connections to this server:
+        # sudo iptables -I INPUT -p tcp --dport 5000 -j ACCEPT
+        app.run(host = "0.0.0.0")

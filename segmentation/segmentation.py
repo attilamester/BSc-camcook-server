@@ -20,7 +20,7 @@ BOUNDING_RECT_MIN_WIDTH,       BOUND_RECT_MIN_HEIGHT = 50, 50
 # Contour: is a numpy array of points, bounding some curve on the image -> is applied on binary images: black-white
 
 # ======================================================================
-def draw_bounding_rect_on(url, boundingrect_label_list):
+def draw_bounding_rect_on(url, boundingrect_label_list, draw_label_too = False):
     """
     Draws bounding rects of specified rect. indexes on image of url.
 
@@ -34,9 +34,20 @@ def draw_bounding_rect_on(url, boundingrect_label_list):
     image      = cv2.imread(url, 1)
     return_img = np.copy(image)
 
+    # =============
+    # Draw label on bound box
+    # =============
+    font       = cv2.FONT_HERSHEY_SIMPLEX
+    fontScale  = 0.5
+    fontColor  = (0,0,255)
+    lineType   = 2
+
     for item in boundingrect_label_list:
         x, y, w, h = item[0]
         cv2.rectangle(return_img, (x,y), (x+w,y+h), (0, 0, 255), 2) # red box, 2px width
+        
+        if draw_label_too:
+            cv2.putText(return_img, item[1], (x, y), font, fontScale, fontColor, lineType)
     
     return return_img
 

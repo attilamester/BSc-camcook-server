@@ -32,3 +32,5 @@ segmentation/tmp_object_proposals/*
 assets/
 
 segmentation_edges\.png
+
+webscraping/other_data/

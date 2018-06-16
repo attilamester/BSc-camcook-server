@@ -29,8 +29,9 @@ import tensorflow as tf
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from server import config
 
-FROZEN_GRAPH_FILE = os.path.join(config.PROJECT_ROOT, "./classification/tmp/output_graph.pb")
-LABEL_FILE        = os.path.join(config.PROJECT_ROOT, "./classification/tmp/output_labels.txt")
+FROZEN_GRAPH_FILE = os.path.join(config.PROJECT_ROOT, "./classification/tmp/output_graphs/output_graph_06_16_7.pb")
+LABEL_FILE        = os.path.join(config.PROJECT_ROOT, "./classification/tmp/output_graphs/output_labels_06_16_7.txt")
+CLASS_COUNT       = 5
 INPUT_HEIGHT      = 224
 INPUT_WIDTH       = 224
 INPUT_MEAN        = 0
@@ -129,7 +130,7 @@ def evaluate_images(image_url_list, log = False):
       # now, result is an array of 0-1 values [...], with accordance to order in LABELS_FILE
       results = np.squeeze(results)
 
-      top_k = results.argsort()[-5:][::-1]
+      top_k = results.argsort()[-CLASS_COUNT:][::-1]
       if log:
         print(image_url_list[k]);
         
@@ -149,12 +150,20 @@ def evaluate_images(image_url_list, log = False):
       k += 1
   return result
 # ==============================================================================
+def test_label():
+      
+  from pathlib import Path
+  import pprint
+  
+  pp = pprint.PrettyPrinter()
+
+  pathlist = Path('./test_images').glob("**/*")
+  pathlist = list(map(lambda item: str(item), pathlist))
+
+  results = evaluate_images(pathlist)
+  pp.pprint(list(zip(pathlist, results)))
+
+# ==============================================================================
 if __name__ == "__main__":
   
-  results = evaluate_images([
-    "./test_images/milk_1.jpg",
-    "./test_images/butter_1.jpg",
-  ])
-
-  print("Detected:")
-  print(results)
+  test_label()
