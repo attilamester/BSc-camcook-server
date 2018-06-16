@@ -129,6 +129,9 @@ from tensorflow.python.framework import tensor_shape
 from tensorflow.python.platform import gfile
 from tensorflow.python.util import compat
 
+import pprint
+pp = pprint.PrettyPrinter()
+
 FLAGS = None
 
 # These are all parameters that are tied to the particular model architecture
@@ -139,8 +142,10 @@ MAX_NUM_IMAGES_PER_CLASS = 2 ** 27 - 1  # ~134M
 
 CLASSIFICATION_ROOT = '/media/amester/15F9BADD52C83E7D/_egyetem_/_thesis/server/classification'
 
+TRIAL_NAME = "06_16_6"
+
 # The location where variable checkpoints will be stored.
-CHECKPOINT_NAME = CLASSIFICATION_ROOT + '/tmp/_retrain_checkpoint'
+CHECKPOINT_NAME = CLASSIFICATION_ROOT + '/tmp/_retrain_checkpoint/' + TRIAL_NAME
 
 def create_image_lists(image_dir, testing_percentage, validation_percentage):
   """Builds a list of training images from the file system.
@@ -871,8 +876,6 @@ def run_final_eval(sess, model_info, class_count, image_lists, jpeg_data_tensor,
     resized_image_tensor: The input node of the recognition graph.
     bottleneck_tensor: The bottleneck output layer of the CNN graph.
   """
-  (sess, bottleneck_input, ground_truth_input, evaluation_step,
-   prediction) = build_eval_session(model_info, class_count)
 
   test_bottlenecks, test_ground_truth, test_filenames = (
       get_random_cached_bottlenecks(sess, image_lists, FLAGS.test_batch_size,
@@ -880,6 +883,10 @@ def run_final_eval(sess, model_info, class_count, image_lists, jpeg_data_tensor,
                                     FLAGS.image_dir, jpeg_data_tensor,
                                     decoded_image_tensor, resized_image_tensor,
                                     bottleneck_tensor, FLAGS.architecture))
+
+  (sess, bottleneck_input, ground_truth_input, evaluation_step,
+   prediction) = build_eval_session(model_info, class_count)
+
   test_accuracy, predictions = sess.run(
       [evaluation_step, prediction],
       feed_dict={
@@ -1133,6 +1140,9 @@ def main(_):
     tf.logging.error('Did not recognize architecture flag')
     return -1
 
+  print("== Model info: == ")
+  pp.pprint(model_info)
+
   # Look at the folder structure, and create lists of all the images.
   image_lists = create_image_lists(FLAGS.image_dir, FLAGS.testing_percentage,
                                    FLAGS.validation_percentage)
@@ -1306,13 +1316,13 @@ if __name__ == '__main__':
   parser.add_argument(
       '--output_graph',
       type=str,
-      default= CLASSIFICATION_ROOT + '/tmp/output_graph.pb',
+      default= CLASSIFICATION_ROOT + '/tmp/output_graphs/output_graph_' + TRIAL_NAME +'.pb',
       help='Where to save the trained graph.'
   )
   parser.add_argument(
       '--intermediate_output_graphs_dir',
       type=str,
-      default= CLASSIFICATION_ROOT + '/tmp/intermediate_graph/',
+      default= CLASSIFICATION_ROOT + '/tmp/intermediate_graph/' + TRIAL_NAME,
       help='Where to save the intermediate graphs.'
   )
   parser.add_argument(
@@ -1327,13 +1337,13 @@ if __name__ == '__main__':
   parser.add_argument(
       '--output_labels',
       type=str,
-      default= CLASSIFICATION_ROOT + '/tmp/output_labels.txt',
+      default= CLASSIFICATION_ROOT + '/tmp/output_graphs/output_labels_' + TRIAL_NAME + '.txt',
       help='Where to save the trained graph\'s labels.'
   )
   parser.add_argument(
       '--summaries_dir',
       type=str,
-      default= CLASSIFICATION_ROOT + '/tmp/retrain_logs',
+      default= CLASSIFICATION_ROOT + '/tmp/retrain_logs/' + TRIAL_NAME,
       help='Where to save summary logs for TensorBoard.'
   )
   parser.add_argument(
@@ -1363,7 +1373,7 @@ if __name__ == '__main__':
   parser.add_argument(
       '--eval_step_interval',
       type=int,
-      default=10,
+      default=100,
       help='How often to evaluate the training results.'
   )
   parser.add_argument(
@@ -1481,7 +1491,7 @@ if __name__ == '__main__':
   parser.add_argument(
       '--saved_model_dir',
       type=str,
-      default= CLASSIFICATION_ROOT + '/tmp/saved_models/1/',
+      default= CLASSIFICATION_ROOT + '/tmp/saved_models/' + TRIAL_NAME,
       help='Where to save the exported graph.')
   FLAGS, unparsed = parser.parse_known_args()
   tf.app.run(main=main, argv=[sys.argv[0]] + unparsed)

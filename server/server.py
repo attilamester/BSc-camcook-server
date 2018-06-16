@@ -22,6 +22,9 @@ app = Flask(__name__)
 def server_root():
     print("=== New request ===")
     
+    # response = get_default_response_file()
+    # return response
+
     image = request.files.get(config.UPLOAD_IMAGE_NAME, '')
     image_path = os.path.join(config.UPLOAD_FOLDER, 'hello.jpg')
     image.save(image_path)
@@ -38,7 +41,7 @@ def server_root():
         print ('new size: ' + str(height) + ' x ' + str(width))
 
 
-    # response = get_default_response_file()
+    
     detected_objects, base64_img = get_ingredients_from_photo(image_path)
     detected_objects = [x if (x != 'yogurt') else 'butter' for x in detected_objects]
     json_obj = {}
