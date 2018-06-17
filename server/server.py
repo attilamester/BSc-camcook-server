@@ -21,29 +21,38 @@ app = Flask(__name__)
 @app.route('/', methods = ['POST'])
 def server_root():
     print("=== New request ===")
-    
+
+    # Log info of request
+    shelf_offsets = json.loads(request.form['SHELF_OFFSETS'])
+    window_height = int(float(request.form['WINDOW_HEIGHT']));
+    print ("-- Shelves:")
+    pp.pprint(shelf_offsets)
+    print ("-- Window height:", window_height)
+
+    # ===========
+    # Return default response - for dev. only
+    # ===========
     # response = get_default_response_file()
     # return response
-
-    image = request.files.get(config.UPLOAD_IMAGE_NAME, '')
-    image_path = os.path.join(config.UPLOAD_FOLDER, 'hello.jpg')
-    image.save(image_path)
-    img = cv2.imread(image_path, 1)
-    height, width = img.shape[:2]
-    print ('-- '+str(height) + ' x ' + str(width))
-
-    if height >= 600:
-        scale = height / 600
-        height = int(height / scale)
-        width  = int(width / scale)
-        img = cv2.resize(img, (width, height))
-        cv2.imwrite(image_path, img)    
-        print ('new size: ' + str(height) + ' x ' + str(width))
-
-
     
-    detected_objects, base64_img = get_ingredients_from_photo(image_path)
-    detected_objects = [x if (x != 'yogurt') else 'butter' for x in detected_objects]
+    # Save image, and reshape it
+    image = request.files.get(config.UPLOAD_IMAGE_NAME, 'default.jpg')
+    image_path = os.path.join(config.UPLOAD_FOLDER, config.UPLOAD_IMAGE_NAME + '.jpg')
+    image.save(image_path)
+
+    new_height, new_width, scale = reshape_image_to_fit(image_path)
+
+    shelf_offsets = recalculate_shelf_offsets(shelf_offsets, new_height, window_height)
+    print ("Scaled offsets:")
+    pp.pprint(shelf_offsets)
+
+    # Call detection on reshaped image
+    detected_objects, base64_img = get_ingredients_from_photo(image_path, 
+        shelf_offsets,
+        verbose = True, 
+        draw_label_too = False)
+    
+    # Build result
     json_obj = {}
     json_obj["detected_objects"] = detected_objects
     json_obj["base64_segmented_img"] = base64_img
@@ -59,10 +68,6 @@ def server_root():
     pp.pprint(json_obj['detected_objects'])
     pp.pprint(json_obj['recipes'])
     
-    # import time
-    # time.sleep(5)
-    # print(response)
-
     return response
 
 def dump_object(obj):
@@ -71,21 +76,19 @@ def dump_object(obj):
             print( "obj.%s = %s" % (attr, getattr(obj, attr)))
 
 
-def get_ingredients_from_photo(url, verbose = False, draw_label_too = False):
+def get_ingredients_from_photo(url, shelfOffsets = [], verbose = False, draw_label_too = False):
     """
     Segmentation:   apply Canny on input photo, fill tmp folder with object proposals
     Classification: evaluate each object proposal with finetuned graph
     Return: (list of ingredients aka. resut list of classification, base64_string)
     """
 
-    import pprint
-    pp = pprint.PrettyPrinter()
     # ======================
     print("-- Segmentation started")
 
     # segmentation
     # dir       , (file_name, (x, y, w, h)) - bounding rect of each file, relative to original input photo
-    obj_prop_dir, file_boundingrect_list = segmentation.extract_object_proposals(url)
+    obj_prop_dir, file_boundingrect_list = segmentation.extract_object_proposals(url, shelfOffsets)
     abs_obj_prop_files = list(map(
         lambda item: os.path.join(obj_prop_dir, item[0]), file_boundingrect_list
     ))
@@ -96,7 +99,7 @@ def get_ingredients_from_photo(url, verbose = False, draw_label_too = False):
     # ======================
     print("-- Classification started")
     # classification
-    raw_results = label_image.evaluate_images(abs_obj_prop_files, log = True)
+    raw_results = label_image.evaluate_images(abs_obj_prop_files, log = False)
 
     # results
     results = classification.get_final_classification_results(raw_results)
@@ -116,9 +119,8 @@ def get_ingredients_from_photo(url, verbose = False, draw_label_too = False):
     # draw boxes of confident classification on original image
     segmented_img = segmentation.draw_bounding_rect_on(url, boundingrect_label_list, draw_label_too)
     
-    if verbose:
-        cv2.imshow("Result", segmented_img)
-        cv2.waitKey(0)
+    # if verbose:
+    #     cv2.imshow("Result", segmented_img)
     
     return results[0], convert_cv2_image_to_string(segmented_img)
     
@@ -151,6 +153,30 @@ def set_default_response_file():
             "nosalty", detected_objects, lower_r_no = 1, upper_r_no = 3)
         json.dump(json_obj, f, ensure_ascii=False)
 
+def reshape_image_to_fit(image_path):
+    img = cv2.imread(image_path, 1)
+    height, width = img.shape[:2]
+    print ('-- Image (height, width): '+str(height) + ' x ' + str(width))
+
+    scale = 1.0
+
+    if height >= 600:
+        scale = height / 600
+        height = int(height / scale)
+        width  = int(width / scale)
+        img = cv2.resize(img, (width, height))
+        cv2.imwrite(image_path, img)    
+        print ('  -- new size: ' + str(height) + ' x ' + str(width))
+    
+    return height, width, scale  
+
+def recalculate_shelf_offsets(offsets, image_height, window_height):
+    offsets = list(map(
+        lambda offset: int(image_height * offset / window_height),
+        offsets
+    ))
+    return offsets
+    
 def test_chain():
     # ====================
     # Test
@@ -161,7 +187,7 @@ def test_chain():
     # pp = pprint.PrettyPrinter()
     # pp.pprint(content)
     test_path = '/media/amester/15F9BADD52C83E7D/_egyetem_/_thesis/server/assets/test_fridge_1.jpg'
-    detected_objects, base64_img = get_ingredients_from_photo(test_path, verbose=True, draw_label_too=True)
+    detected_objects, base64_img = get_ingredients_from_photo(test_path, shelfOffsets=[], verbose=True, draw_label_too=True)
     print("Img: {}, detected: ".format(test_path))
     pp.pprint(detected_objects)
     

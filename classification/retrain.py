@@ -142,7 +142,7 @@ MAX_NUM_IMAGES_PER_CLASS = 2 ** 27 - 1  # ~134M
 
 CLASSIFICATION_ROOT = '/media/amester/15F9BADD52C83E7D/_egyetem_/_thesis/server/classification'
 
-TRIAL_NAME = "06_16_7"
+TRIAL_NAME = "06_16_8"
 
 # The location where variable checkpoints will be stored.
 CHECKPOINT_NAME = CLASSIFICATION_ROOT + '/tmp/_retrain_checkpoint/' + TRIAL_NAME

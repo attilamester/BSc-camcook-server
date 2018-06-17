@@ -29,9 +29,9 @@ import tensorflow as tf
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from server import config
 
-FROZEN_GRAPH_FILE = os.path.join(config.PROJECT_ROOT, "./classification/tmp/output_graphs/output_graph_06_16_7.pb")
-LABEL_FILE        = os.path.join(config.PROJECT_ROOT, "./classification/tmp/output_graphs/output_labels_06_16_7.txt")
-CLASS_COUNT       = 5
+FROZEN_GRAPH_FILE = os.path.join(config.PROJECT_ROOT, "./classification/tmp/output_graphs/output_graph_06_16_8.pb")
+LABEL_FILE        = os.path.join(config.PROJECT_ROOT, "./classification/tmp/output_graphs/output_labels_06_16_8.txt")
+CLASS_COUNT       = 4
 INPUT_HEIGHT      = 224
 INPUT_WIDTH       = 224
 INPUT_MEAN        = 0
