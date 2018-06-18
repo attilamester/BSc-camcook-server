@@ -24,10 +24,12 @@ def server_root():
 
     # Log info of request
     shelf_offsets = json.loads(request.form['SHELF_OFFSETS'])
-    window_height = int(float(request.form['WINDOW_HEIGHT']));
+    window_height = int(float(request.form['WINDOW_HEIGHT']))
+    recipe_count = int(request.form['RECIPE_COUNT'])
     print ("-- Shelves:")
     pp.pprint(shelf_offsets)
     print ("-- Window height:", window_height)
+    print ("-- Requested recipes: ", recipe_count)
 
     # ===========
     # Return default response - for dev. only
@@ -57,8 +59,9 @@ def server_root():
     json_obj["detected_objects"] = detected_objects
     json_obj["base64_segmented_img"] = base64_img
     if len(detected_objects) > 0:
+        print ("-- Sending request of ingredients ...")
         json_obj["recipes"] = recipe_api.scrape_generic_recipe_site(
-            "nosalty", detected_objects, lower_r_no = 1, upper_r_no = 10)
+            "nosalty", detected_objects, lower_r_no = 1, upper_r_no = recipe_count)
     else:
         json_obj["recipes"] = []
 

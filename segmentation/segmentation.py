@@ -147,7 +147,15 @@ def extract_object_proposals_from_region_proposals(region_boundingrect, base_nam
     main_boundingrect = region_boundingrect[1]
 
     original_img = np.copy(main_region)
-    edges = cv2.Canny(main_region, CANNY_SECOND_THRESHOLD_BOTTOM, CANNY_SECOND_THRESHOLD_UPPER)
+
+    # Grayscale it
+    img_gray = cv2.cvtColor(main_region, cv2.COLOR_BGR2GRAY)
+
+    # blur with 3x3 kernel
+    img_blured = cv2.blur(img_gray, (2, 2));
+
+    # Canny
+    edges = cv2.Canny(img_blured, CANNY_SECOND_THRESHOLD_BOTTOM, CANNY_SECOND_THRESHOLD_UPPER)
     _ , contours, hierarchy = cv2.findContours(edges, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
     bounding_rects = list(map(
         lambda contour: cv2.boundingRect(contour)
@@ -232,14 +240,14 @@ def extract_object_proposals(url, shelfOffsets):
     img = cv2.imread(url, 1) # flag = 1 => "Return a 3-channel color image."
     #show_img(img, "Original image")
     
-    # convert to grayscale
-    img_gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    #show_img(img_gray, "Grayscale image")
+    # # convert to grayscale
+    # img_gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    # #show_img(img_gray, "Grayscale image")
 
-    # blur with 3x3 kernel
-    img_blured = cv2.blur(img_gray, (2, 2));
-    # show_img(img_blured, "Blured")
-    cv2.imwrite(os.path.join(OBJECT_PROPOSALS_DIR, "segmentation_blured.png"), img_blured)
+    # # blur with 3x3 kernel
+    # img_blured = cv2.blur(img_gray, (2, 2));
+    # # show_img(img_blured, "Blured")
+    # cv2.imwrite(os.path.join(OBJECT_PROPOSALS_DIR, "segmentation_blured.png"), img_blured)
 
     # ================================
     # Cut image by shelf offset values
