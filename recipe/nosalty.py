@@ -2,8 +2,22 @@ import requests, sys, os
 from bs4 import BeautifulSoup
 
 # Add project root to path to find sibling packages
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from server import config
+# sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# from server import config
+config={}
+# ============================
+# EN - HU ingredient mapping
+# ============================
+config['INGREDIENTS_EN_HU'] = {
+    "milk": "tej", 
+    "cheese": "sajt", 
+    "butter": "vaj", 
+    "yogurt": "joghurt", 
+    "broccoli": "brokkoli", 
+    "apple": "alma", 
+    "banana": "banán",
+    "strawberry": "eper"
+}
 
 def nosalty_site_url_builder(ingredient_list, page_no = 1):
     """

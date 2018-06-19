@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*- 
 
 UPLOAD_IMAGE_NAME = "upload_image"
-UPLOAD_FOLDER     = "/media/amester/15F9BADD52C83E7D/_egyetem_/_thesis/server/upload"
-PROJECT_ROOT      = "/media/amester/15F9BADD52C83E7D/_egyetem_/_thesis/server"
+UPLOAD_FOLDER     = "/usr/camcook/upload"
+PROJECT_ROOT      = "/usr/camcook"
 
 # ============================
 # EN - HU ingredient mapping

@@ -4,10 +4,12 @@ import os, shutil, sys
 import logging
 
 # Add project root to path to find sibling packages
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from server import config
+# sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# from server import config
+config={}
+config['PROJECT_ROOT'] = '/usr/camcook'
 
-OBJECT_PROPOSALS_DIR = os.path.join(config.PROJECT_ROOT, "./segmentation/tmp_object_proposals")
+OBJECT_PROPOSALS_DIR = os.path.join(config['PROJECT_ROOT'], "./segmentation/tmp_object_proposals")
 CANNY_FIRST_THRESHOLD_BOTTOM,  CANNY_FIRST_THRESHOLD_UPPER  = 100, 200
 CANNY_SECOND_THRESHOLD_BOTTOM, CANNY_SECOND_THRESHOLD_UPPER = 20, 25
 BOUNDING_RECT_MIN_WIDTH,       BOUND_RECT_MIN_HEIGHT = 50, 50
