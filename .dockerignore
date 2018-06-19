@@ -1,0 +1,13 @@
+__pycache__ 
+assets/* 
+ 
+classification/* 
+!classification/classification.py 
+!classification/label_image.py 
+!classification/tmp/output_graphs/*_8.* 
+ 
+segmentation/* 
+!segmentation/segmentation.py 
+ 
+upload/*
+webscraping/*
