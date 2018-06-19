@@ -151,12 +151,26 @@ def extract_object_proposals_from_region_proposals(region_boundingrect, base_nam
     # Grayscale it
     img_gray = cv2.cvtColor(main_region, cv2.COLOR_BGR2GRAY)
 
-    # blur with 3x3 kernel
-    img_blured = cv2.blur(img_gray, (2, 2));
-
+    # # blur with 3x3 kernel
+    # img_blured = cv2.blur(img_gray, (2, 2));
+    
     # Canny
-    edges = cv2.Canny(img_blured, CANNY_SECOND_THRESHOLD_BOTTOM, CANNY_SECOND_THRESHOLD_UPPER)
+    # Thank You:
+    # https://stackoverflow.com/questions/41893029/opencv-canny-edge-detection-not-working-properly
+    # lower, upper = CANNY_SECOND_THRESHOLD_BOTTOM, CANNY_SECOND_THRESHOLD_UPPER
+    avg = np.median(img_gray)
+    sigma = 0.33
+    lower = int(max(0, (1.0 - sigma) * avg))
+    upper = int(min(255, (1.0 + sigma) * avg))
+    print ("--", base_name, "grayscale image avg: ", avg, " thresholds: ", lower, upper)
+    edges = cv2.Canny(img_gray, lower, upper)
+
+    # Save Canny result
+    cv2.imwrite(os.path.join(OBJECT_PROPOSALS_DIR, base_name + "_canny_edges.png"), edges)
+
+    # Find contours of edges
     _ , contours, hierarchy = cv2.findContours(edges, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+
     bounding_rects = list(map(
         lambda contour: cv2.boundingRect(contour)
     , contours))
@@ -193,6 +207,13 @@ def extract_object_proposals_from_region_proposals(region_boundingrect, base_nam
                 rect[3]
             )
         ))
+
+        # Draw bounding box on region
+        x, y, w, h = rect
+        cv2.rectangle(main_region, (x, y), (x + w, y + h), (0, 0, 255), 2)
+
+    # Save bounding boxes of contours
+    cv2.imwrite(os.path.join(OBJECT_PROPOSALS_DIR, base_name + "_canny_contours.png"), main_region)
 
     return file_boundingrect_list
 # ======================================================================
