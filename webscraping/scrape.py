@@ -11,7 +11,7 @@ def scrape_default(DOM):
 # Site-specific scrape-methods
 # ============================
 def scrape_emag(DOM):
-    """Returns urls of images scraped for DOM specific for milk webpage"""
+    """Returns urls of images scraped from emag"""
 
     products = list(DOM.select("a.js-product-url"))
     images = list(map(lambda pr: list(pr.select("img")), products))
@@ -24,6 +24,14 @@ def get_next_page_emag(DOM, sub_pages_visited):
         return _list[0]["href"]
     return ""
 
+def scrape_cora(DOM):
+    products = list(DOM.select("div.product-image"))
+    print(products[0])
+    images = list(map(lambda pr: list(pr.select("img")), products))
+    return list(map(lambda img: img[0]["src"] if len(img) == 1 else "", images))
+
+def get_next_page_cora(DOM, sub_pages_visited):
+    return ""
 # ============================
 # General scraping based on site-specific functions
 # ============================
@@ -124,6 +132,14 @@ INGREDIENTS = [{
     "url":                  "https://www.emag.ro/supermarket/unt-margarina/c",
     "method_scrape":        scrape_emag,
     "method_get_next_page": get_next_page_emag,
+    "scrape":               False,
+    "additive":             False
+}, {
+    "name":                 "meat",
+    "base_url":             "https://www.cora.ro",
+    "url":                  "https://www.cora.ro/alimente/carne",
+    "method_scrape":        scrape_cora,
+    "method_get_next_page": get_next_page_cora,
     "scrape":               True,
     "additive":             False
 }

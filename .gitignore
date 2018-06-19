@@ -1,3 +1,6 @@
+# VS Code
+.vscode
+
 # python tmp files
 *.pyc
 
@@ -11,13 +14,23 @@ webscraping/data
 classification/test_images
 
 # github repo
-classification/tensorflow
+classification/tensorflow/*
 !classification/tensorflow/tensorflow/examples/image_retraining/retrain.py
 !classification/tensorflow/tensorflow/examples/label_image/label_image.py
 
 # tmp data during training
+classification/base_models
 classification/tmp
 classification/checkpoint
 *.data-00000-of-00001
 *.index
 *.meta
+
+# tmp data during segmentation
+segmentation/tmp_object_proposals
+segmentation/tmp_object_proposals/*
+assets/
+
+segmentation_edges\.png
+
+webscraping/other_data/
