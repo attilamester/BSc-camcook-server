@@ -1,3 +1,5 @@
+# -*- coding: utf-8 -*- 
+
 import requests, sys, os
 from bs4 import BeautifulSoup
 
@@ -26,7 +28,7 @@ def nosalty_site_url_builder(ingredient_list, page_no = 1):
     url = "http://www.nosalty.hu/mi-van-a-hutodben?"
     
     for i in range(len(ingredient_list)):
-        url += "alapanyag[" + str(i) + "]=" + config.INGREDIENTS_EN_HU[ingredient_list[i]] + "&"
+        url += "alapanyag[" + str(i) + "]=" + config['INGREDIENTS_EN_HU'][ingredient_list[i]] + "&"
     
     current_page = url
     while page_no > 1:
